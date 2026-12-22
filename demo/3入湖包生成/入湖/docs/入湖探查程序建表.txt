@@ -1,0 +1,90 @@
+drop table if exists ods_mc_meta.lake_cfg_tables_to_in;
+create table if not exists ods_mc_meta.lake_cfg_tables_to_in(
+    system_name             string              comment '系统名称'
+    ,table_name             string              comment '表名称'
+) comment '入湖配置表-待接入需求中表信息'
+partitioned by(dt string comment '分区字段：版本号')
+stored as aliorc lifecycle 3;
+
+drop table if exists ods_mc_meta.lake_cfg_project_info;
+create table if not exists ods_mc_meta.lake_cfg_project_info(
+    project_name            string              comment '项目空间名称'
+) comment '入湖配置表-待接入表所属项目空间信息'
+partitioned by(dt string comment '分区字段：版本号')
+stored as aliorc lifecycle 3;
+
+drop table if exists ods_mc_meta.lake_cfg_table_info;
+create table if not exists ods_mc_meta.lake_cfg_table_info(
+    project_name            string              comment '项目空间名称'
+    ,table_name             string              comment '表名称'
+) comment '入湖配置表-待接入表信息'
+partitioned by(dt string comment '分区字段：版本号')
+stored as aliorc lifecycle 3;
+
+drop table if exists ods_mc_meta.lake_cfg_partition_info;
+create table if not exists ods_mc_meta.lake_cfg_partition_info(
+    project_name            string              comment '项目空间名称'
+    ,table_name             string              comment '表名称'
+    ,partition_spec         string              comment '分区名称'
+    ,record_num             bigint              comment '记录数'
+) comment '入湖配置表-待接入表分区信息'
+partitioned by(dt string comment '分区字段：版本号')
+stored as aliorc lifecycle 3;
+
+drop table if exists ods_mc_meta.lake_cfg_view_info;
+create table if not exists ods_mc_meta.lake_cfg_view_info(
+    project_name            string              comment '项目空间名称'
+    ,view_name              string              comment '视图名称'
+) comment '入湖配置表-待接入表视图信息'
+partitioned by(dt string comment '分区字段：版本号')
+stored as aliorc lifecycle 3;
+
+drop table if exists ods_mc_meta.lake_cfg_task_info;
+create table if not exists ods_mc_meta.lake_cfg_task_info(
+    project_name            string              comment '表项目空间名称'
+    ,table_name             string              comment '表名称'
+    ,node_project_name      string              comment '任务项目空间名称'
+    ,node_name              string              comment '任务类型或名称'
+    ,finish_time            string              comment '完成时间'
+) comment '入湖配置表-待接入表任务信息'
+partitioned by(dt string comment '分区字段：版本号')
+stored as aliorc lifecycle 3;
+
+drop table if exists ods_mc_meta.lake_cfg_source_table_info;
+create table if not exists ods_mc_meta.lake_cfg_source_table_info(
+    system_name             string              comment '系统简称'
+    ,project_name_in_lake   string              comment '预估湖内项目空间名称'
+    ,table_name_in_lake     string              comment '预估湖内表名称'
+    ,source_database_type   string              comment '源库类型'
+    ,source_database_name   string              comment '源库名称'
+    ,source_schema_name     string              comment '源表Schema名称'
+    ,source_table_name      string              comment '源表名称'
+) comment '入湖配置表-待接入表元数据信息'
+partitioned by(dt string comment '分区字段：版本号')
+stored as aliorc lifecycle 3;
+
+drop table if exists ods_mc_meta.lake_cfg_source_info;
+create table if not exists ods_mc_meta.lake_cfg_source_info(
+    project_name_in_lake    string              comment '预估湖内项目空间名称'
+    ,table_name_in_lake     string              comment '预估湖内表名称'
+    ,source_database_type   string              comment '源库类型'
+    ,source_database_name   string              comment '源库名称'
+    ,source_schema_name     string              comment '源表Schema名称'
+    ,source_table_name      string              comment '源表名称'
+    ,pk_columns             string              comment '主键字段列表'
+    ,source_table_num_rows  bigint              comment '源表记录数'
+    ,source_column_info     string              comment '源表字段列表'
+    ,appsystem_name         string              comment '源系统在CIMS登记的名称'
+    ,system_belong          string              comment '源系统归属机构'
+    ,rn                     bigint              comment '行号'
+) comment '入湖配置表-待接入表元数据信息(更多）'
+partitioned by(dt string comment '分区字段：版本号')
+stored as aliorc lifecycle 3;
+
+drop table if exists ods_mc_meta.lake_cfg_explorer_result;
+create table if not exists ods_mc_meta.lake_cfg_explorer_result(
+    record_time             timestamp           comment '探查时间'
+    ,result_text            string              comment '探查结果文本'
+) comment '入湖配置表-入湖探查结果表'
+partitioned by(dt string comment '分区字段：版本号')
+stored as aliorc lifecycle 3;
