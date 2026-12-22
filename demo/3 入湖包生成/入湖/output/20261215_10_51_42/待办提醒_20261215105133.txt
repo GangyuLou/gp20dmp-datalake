@@ -1,2 +1,0 @@
-ods_lf22roms.ob_life_lf22roms_yygldb_pro_yygldb_service_api_log_2305	初始化全量数据
-ods_lf23tbas.ob_life_lf23tbas_train_prod_train_biz_fin_manager_fill_record	__hf初始化全量数据
