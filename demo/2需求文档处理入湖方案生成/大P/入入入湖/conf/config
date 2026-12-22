@@ -1,0 +1,4 @@
+# 需求文档所在的目录
+SOURCE_PATH=./input/
+# WPS表格的路径
+WPS_ET_PATH=C:\Program Files (x86)\Kingsoft\WPS Office\11.8.0.17015\office6/et.exe
