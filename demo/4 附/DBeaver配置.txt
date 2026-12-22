@@ -1,0 +1,1 @@
+http://30.38.7.139/odps/api?project=cdm_gp20dmp_pub&accessId=VCDrGVVuBW4ux6r7&accessKey=H39efxtKHkzumw3TvZ1BYs7jn6vk99&interactiveMode=true&tunnel_endpoint=http://30.38.7.139/tunnel/&autoSelectLimit=1000000000
