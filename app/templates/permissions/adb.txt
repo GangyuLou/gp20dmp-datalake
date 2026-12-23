@@ -1,0 +1,4 @@
+-- ADB 数据账号权限申请
+-- 数据库: {db}  schema: {schema}  owner: {owner}
+CREATE USER '{account}' IDENTIFIED BY '<口令由台账/管理员填写且固定不变>';
+GRANT SELECT, SHOW VIEW ON {db}.* TO '{account}'@'%';

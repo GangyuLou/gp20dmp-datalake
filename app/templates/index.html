@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}上传需求文档 · DataWorks 批量入湖{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>上传需求文档，自动生成入湖交付包</h1>
+    <p>支持一次选多份 .xlsx 需求文档（可多次追加）；上传后自动完成解析、匹配湖内元数据、生成方案/入湖配置/DataWorks 节点包。</p>
+  </div>
+  <span class="chip">运行期零 LLM · ODPS 只读</span>
+</div>
+
+<div class="home-hero">
+  <div class="card" style="margin-bottom:0">
+    <div class="card-title">
+      <h2>新建入湖任务</h2>
+      <a href="/template.xlsx" class="btn btn-ghost btn-sm">下载需求模板</a>
+    </div>
+    <form method="post" action="/tasks" enctype="multipart/form-data" id="new-task-form">
+      <input type="hidden" name="task_type" value="ingest">
+      <input type="file" name="files" id="files" multiple accept=".xlsx,.xls,.zip">
+      <label class="dropzone" id="dropzone" for="files">
+        <span class="dropzone-icon">↑</span>
+        <span class="dropzone-title">点击选择，或把需求文档拖到这里</span>
+        <span class="dropzone-hint">支持多份 .xlsx 需求文档 / zip；文件名不合规也能识别（需求号尽量从文件名提取）</span>
+      </label>
+      <div class="file-list" id="file-list"></div>
+      <ul class="tips">
+        <li>上传后自动跑完全部步骤，无需任何点击；结果页可直接下载交付包。</li>
+        <li>工单号在提交工单后才有，无需预先填写；拿到后可回任务页登记。</li>
+        <li>多数数据源/项目空间已具备，系统会先判断，确实需要才生成开通申请单。</li>
+      </ul>
+      <div class="actions" style="margin-top:16px">
+        <button type="submit" id="btn-start">开始分析</button>
+        <span class="muted small" id="queue-hint">未选择文件</span>
+      </div>
+    </form>
+  </div>
+
+  <div class="card" style="margin-bottom:0">
+    <div class="card-title"><h2>工具箱</h2><span class="muted small">提交即出结果</span></div>
+    <div class="tool-grid">
+      <details class="tool-card">
+        <summary>合并视图</summary>
+        <p class="desc">输入合并视图模板 xlsx，或填写找表参数（| 分隔），生成合并视图 zip。</p>
+        <form class="tool-form" method="post" action="/tasks" enctype="multipart/form-data">
+          <input type="hidden" name="task_type" value="view_merge">
+          <div>
+            <label>合并视图模板 xlsx（可选）</label>
+            <input type="file" name="files" accept=".xlsx">
+          </div>
+          <div>
+            <label>v_source_table_list（| 分隔）</label>
+            <input type="text" name="v_source_table_list" placeholder="src_table1|src_table2">
+          </div>
+          <div>
+            <label>v_system_list（| 分隔）</label>
+            <input type="text" name="v_system_list" placeholder="pt18nauto|pt07aut">
+          </div>
+          <button type="submit" class="btn-sm">生成合并视图</button>
+        </form>
+      </details>
+      <details class="tool-card">
+        <summary>周重抽节点</summary>
+        <p class="desc">输入 table_list 文本或上传 table_list.txt，生成周重抽节点 zip。</p>
+        <form class="tool-form" method="post" action="/tasks" enctype="multipart/form-data">
+          <input type="hidden" name="task_type" value="weekly_reextract">
+          <div>
+            <label>table_list 文本（每行：project.lake_table src_schema.src_table datasource）</label>
+            <textarea name="table_list" placeholder="ods_xxx.lake_table src_schema.src_table datasource"></textarea>
+          </div>
+          <div>
+            <label>或上传 table_list.txt</label>
+            <input type="file" name="files" accept=".txt,.list">
+          </div>
+          <button type="submit" class="btn-sm">生成周重抽节点</button>
+        </form>
+      </details>
+      <details class="tool-card">
+        <summary>入湖探查 SQL</summary>
+        <p class="desc">填写待入湖表清单，生成探查 SQL 文本（只生成不执行）。</p>
+        <form class="tool-form" method="post" action="/tasks">
+          <input type="hidden" name="task_type" value="explore">
+          <div>
+            <label>待入湖表清单（system#table，逗号分隔）</label>
+            <textarea name="explore_tables" placeholder="sys#table,sys2#table2"></textarea>
+          </div>
+          <div>
+            <label>ver（默认当天 yyyyMMdd）</label>
+            <input type="text" name="ver" placeholder="">
+          </div>
+          <button type="submit" class="btn-sm">生成探查 SQL</button>
+        </form>
+      </details>
+    </div>
+    <p class="muted small" style="margin:12px 0 0">没有“仅开通申请单”入口：需要开通什么必须先解析需求文档才能判断。</p>
+  </div>
+</div>
+
+<div class="card" style="margin-top:18px">
+  <div class="card-title">
+    <h2>最近任务</h2>
+    <a href="/tasks" class="btn btn-ghost btn-sm">查看全部</a>
+  </div>
+  {% if task_cards %}
+  <div class="recent-list">
+    {% for t in task_cards %}
+    <a class="recent-item" href="/tasks/{{ t.id }}">
+      <div style="min-width:0">
+        <div class="recent-name">{{ t.name }}</div>
+        <div class="recent-meta"><span class="status-dot {{ t.status }}"></span>{{ t.task_type_label }} · {{ t.status_sentence }} · {{ t.created_at }}</div>
+      </div>
+      <span class="badge st-{{ t.status }}">{{ t.status_text }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">📄</div>
+    <div>还没有任务。上传第一份需求文档试试，或先<a href="/template.xlsx">下载需求模板</a>。</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.__PAGE__ = "home";</script>
+{% endblock %}

@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+jinja2
+pydantic
+python-multipart
+openpyxl
+xlsxwriter
+python-docx
+pyodps
+pytest
+httpx

@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}{{ task_name }} · DataWorks 批量入湖{% endblock %}
+{% block content %}
+{% if notice %}<div class="notice-bar">{{ notice }}</div>{% endif %}
+
+<div class="task-head" id="task-head">
+  <div class="task-head-top">
+    <div style="min-width:0">
+      <h1 class="task-title">{{ task_name }}</h1>
+      <div class="task-sub">
+        <span>{{ task_type_label }}</span>
+        <span>创建于 {{ task.created_at }}</span>
+        {% if params.filenames %}<span>上传 {{ params.filenames|length }} 个文件</span>{% endif %}
+        <span class="mono">{{ task.id }}</span>
+      </div>
+    </div>
+    <div class="task-head-actions">
+      {% if is_ingest %}
+      <button class="btn" id="btn-download">下载交付包</button>
+      <button class="btn btn-ghost btn-sm" id="btn-refresh-meta" title="忽略缓存，重新查询湖内元数据">刷新元数据</button>
+      <details style="position:relative">
+        <summary class="btn btn-ghost btn-sm" style="list-style:none;margin:0">更多</summary>
+        <div class="row-menu" style="position:absolute;right:0;top:36px">
+          <button id="btn-retry">重试</button>
+          <button id="btn-delete" style="color:#b91c1c">删除任务</button>
+        </div>
+      </details>
+      {% else %}
+      <button class="btn" id="btn-download">下载交付物</button>
+      <button class="btn btn-ghost btn-sm" id="btn-retry">重试</button>
+      <button class="btn btn-ghost btn-sm" id="btn-delete" style="color:#b91c1c">删除任务</button>
+      {% endif %}
+    </div>
+  </div>
+  <div class="status-line">
+    <span class="badge st-{{ status_payload.status }}" id="status-badge">{{ status_payload.status_text }}</span>
+    <span id="status-sentence">{{ status_payload.status_sentence }}</span>
+  </div>
+  {% if is_ingest %}
+  <div class="progress" id="progress-box">
+    <div class="progress-bar"><div id="progress-fill"></div></div>
+    <div class="progress-steps" id="progress-steps">
+      <div class="progress-step" data-phase="parse">读取需求文档</div>
+      <div class="progress-step" data-phase="validate">校验需求信息</div>
+      <div class="progress-step" data-phase="enrich">匹配湖内元数据</div>
+      <div class="progress-step" data-phase="provision">判断开通事项</div>
+      <div class="progress-step" data-phase="plan">生成入湖方案</div>
+      <div class="progress-step" data-phase="assemble">生成入湖配置</div>
+      <div class="progress-step" data-phase="package">打包交付物</div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="error-card hidden" id="error-card">
+  <h3>处理失败</h3>
+  <div id="error-text"></div>
+  <div class="actions" style="margin-top:10px">
+    <button class="btn btn-sm" id="btn-retry-inline">重试</button>
+  </div>
+</div>
+
+{% if is_ingest %}
+<div class="tabs">
+  <button class="tab active" data-tab="overview">总览</button>
+  <button class="tab" data-tab="rows">需求与方案<span class="cnt hidden" id="tab-review-count"></span></button>
+  <button class="tab" data-tab="deliver">交付物</button>
+</div>
+
+<section id="tab-overview">
+  <div id="overview-warnings"></div>
+  <div class="next-step" id="next-step">加载中…</div>
+  <div class="stat-grid" id="stat-grid"></div>
+
+  <div class="card tight">
+    <details>
+      <summary>工单信息（可选，提完工单后回来登记）</summary>
+      <p class="muted small" style="margin:8px 0">工单号是提交公司工单后才生成的，事前不用填；生成内容默认不含工单号，登记后会追加到对应文案末尾。</p>
+      <div class="grid-2">
+        <div><label>数据库权限工单号（perm_ticket）</label><input type="text" id="perm-ticket" placeholder="提单后填写"></div>
+        <div><label>网络策略工单号（net_ticket）</label><input type="text" id="net-ticket" placeholder="提单后填写"></div>
+        <div><label>项目空间工单号（proj_ticket）</label><input type="text" id="proj-ticket" placeholder="提单后填写"></div>
+      </div>
+      <div class="actions" style="margin-top:10px"><button class="btn btn-sm" id="btn-save-tickets">保存工单号</button></div>
+    </details>
+  </div>
+
+  <div class="card tight">
+    <details>
+      <summary>高级：入湖配置来源与兜底上传</summary>
+      <p class="muted small" style="margin:8px 0">入湖配置默认由系统自动生成（MaxCompute 只读直查优先，失败回退系统聚合）。只有需要人工修正时才上传手工导出的 tables.cfg 覆盖。</p>
+      <div class="small" style="margin-bottom:10px">本次入湖配置来源：<span class="pill" id="cfg-source">—</span>
+        <a class="btn btn-ghost btn-xs" href="/tasks/{{ task.id }}/tables.cfg" style="margin-left:8px">下载 tables.cfg</a>
+      </div>
+      <form method="post" action="/tasks/{{ task.id }}/tables_cfg" enctype="multipart/form-data" class="actions">
+        <input type="file" name="file" id="cfg-file" accept=".cfg,.txt" style="display:none">
+        <label for="cfg-file" class="btn btn-ghost btn-sm" style="margin:0">选择 tables.cfg</label>
+        <span class="muted small" id="cfg-file-name">未选择文件</span>
+        <button type="submit" class="btn btn-sm">上传覆盖并重新生成</button>
+      </form>
+    </details>
+  </div>
+
+  <div class="card tight hidden" id="provision-card">
+    <div class="card-title"><h2>开通事项</h2><span class="muted small">多数数据源已建好，已具备项不会生成申请单</span></div>
+    <div id="provision-list"></div>
+  </div>
+
+  <div class="card tight">
+    <details>
+      <summary>术语小抄</summary>
+      <ul class="tips" style="margin-top:10px">
+        <li>需求分析：从需求文档读到的表。</li>
+        <li>湖内元数据：数据湖里已有的表 / 任务信息。</li>
+        <li>入湖配置（tables.cfg）：生成建表 / 节点 / 工单的内部清单（来自 MaxCompute 直查 / 系统聚合 / 上传）。</li>
+        <li>交付包：最终给你的 zip（含操作指引、申请单、建表与视图 SQL、DataWorks 包、工单文案）。</li>
+        <li>系统推定：系统按规则猜的值（黄标），可改；未生成：缺关键信息，这行没进包（红标）。</li>
+        <li>工单号：提工单后公司工单系统生成的申请号（事后登记，不预填）。</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<section id="tab-rows" class="hidden">
+  <div class="dirty-bar hidden" id="dirty-bar">
+    <span>已保存修改，点击「应用并重新生成」刷新交付物。</span>
+    <span class="actions">
+      <button class="btn btn-sm" id="btn-regenerate">应用并重新生成</button>
+    </span>
+  </div>
+  <div class="sheet-toolbar">
+    <input type="search" id="row-search" placeholder="搜索 需求号 / 系统 / 库 / 表 / 依据">
+    <button class="chip active" data-filter="all">全部 <span class="n" id="n-all">0</span></button>
+    <button class="chip" data-filter="attention">需关注 <span class="n" id="n-attention">0</span></button>
+    <button class="chip" data-filter="assumed">系统推定 <span class="n" id="n-assumed">0</span></button>
+    <button class="chip" data-filter="skipped">未生成 <span class="n" id="n-skipped">0</span></button>
+    <button class="chip" data-filter="edited">已修改 <span class="n" id="n-edited">0</span></button>
+    <button class="chip" data-filter="ok">自动完成 <span class="n" id="n-ok">0</span></button>
+    <select id="row-system"><option value="">全部系统</option></select>
+    <span class="spacer"></span>
+    <button class="btn btn-ghost btn-sm" id="btn-fill-down" title="Ctrl/⌘+D">向下填充</button>
+    <a class="btn btn-ghost btn-sm" href="/tasks/{{ task.id }}/plan.xlsx">导出方案 xlsx</a>
+    <button class="btn btn-ghost btn-sm hidden" id="btn-discard" title="丢弃总表上的全部人工修改并重新生成">放弃修改</button>
+    <button class="btn btn-sm" id="btn-regenerate-2">应用并重新生成</button>
+  </div>
+  <div class="sheet-wrap" id="sheet-wrap">
+    <table class="sheet" id="sheet"></table>
+    <div class="fill-handle hidden" id="fill-handle"></div>
+  </div>
+  <p class="muted small" style="margin-top:8px">
+    操作：单击选中、拖拽框选、点行号选行、点列头选列；双击或 Enter 编辑；拖拽右下角填充柄或 Ctrl/⌘+D 向下填充；列头右缘拖拽调宽；行尾「⋯」可跳过 / 查看详情。
+    状态：<span class="badge st-ok">自动完成</span> <span class="badge st-assumed">系统推定</span> <span class="badge st-skipped">未生成</span> <span class="badge st-edited">已修改</span>
+  </p>
+</section>
+
+<section id="tab-deliver" class="hidden">
+  <div class="card">
+    <div class="card-title">
+      <h2>交付物</h2>
+      <div class="actions">
+        <button class="btn" id="btn-download-2">下载交付包</button>
+      </div>
+    </div>
+    <div id="deliver-groups"><div class="empty">加载中…</div></div>
+  </div>
+</section>
+{% else %}
+<div class="card">
+  <div class="card-title"><h2>{{ task_type_label }} 参数</h2><span class="muted small">修改后可重新生成</span></div>
+  {% if task_type == "view_merge" %}
+  <form method="post" action="/tasks/{{ task.id }}/params" id="tool-form">
+    <div class="grid-2">
+      <div><label>v_source_table_list（| 分隔）</label><input type="text" name="v_source_table_list" value="{{ params.v_source_table_list or '' }}"></div>
+      <div><label>v_system_list（| 分隔）</label><input type="text" name="v_system_list" value="{{ params.v_system_list or '' }}"></div>
+    </div>
+    <div class="actions" style="margin-top:12px"><button type="submit" class="btn-sm">重新生成</button></div>
+  </form>
+  {% elif task_type == "weekly_reextract" %}
+  <form method="post" action="/tasks/{{ task.id }}/params" id="tool-form">
+    <div><label>table_list 文本</label><textarea name="table_list" style="min-height:140px">{{ params.table_list or '' }}</textarea></div>
+    <div class="actions" style="margin-top:12px"><button type="submit" class="btn-sm">重新生成</button></div>
+  </form>
+  {% else %}
+  <form method="post" action="/tasks/{{ task.id }}/params" id="tool-form">
+    <div class="grid-2">
+      <div><label>待入湖表清单（system#table，逗号分隔）</label><textarea name="table_list">{{ params.table_list or '' }}</textarea></div>
+      <div>
+        <div style="margin-bottom:10px"><label>ver</label><input type="text" name="ver" value="{{ params.ver or '' }}"></div>
+        <div><label>system_list（可选）</label><input type="text" name="system_list" value="{{ params.system_list or '' }}"></div>
+      </div>
+    </div>
+    <div class="actions" style="margin-top:12px"><button type="submit" class="btn-sm">重新生成</button></div>
+  </form>
+  {% endif %}
+</div>
+<div class="card">
+  <div class="card-title"><h2>交付物</h2></div>
+  <div id="deliver-groups"><div class="empty">加载中…</div></div>
+</div>
+{% endif %}
+
+<div class="drawer-mask hidden" id="drawer-mask"></div>
+<aside class="drawer hidden" id="drawer">
+  <div class="drawer-head">
+    <h3 id="drawer-title">行详情</h3>
+    <button class="btn btn-ghost btn-sm" id="drawer-close">关闭</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</aside>
+{% endblock %}
+{% block scripts %}
+<script>
+  window.__PAGE__ = "task";
+  window.__TASK__ = {{ status_payload|tojson }};
+  window.__TASK_TYPE__ = {{ task_type|tojson }};
+  window.__IS_INGEST__ = {{ is_ingest|tojson }};
+  window.__TASK_PARAMS__ = {{ params|tojson }};
+</script>
+{% endblock %}

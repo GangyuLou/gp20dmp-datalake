@@ -1,0 +1,6 @@
+-- 待确认-sqlserver
+-- 数据库: {db}  schema: {schema}  owner: {owner}
+CREATE LOGIN [{account}] WITH PASSWORD = '<口令由台账/管理员填写且固定不变>';
+USE [{db}];
+CREATE USER [{account}] FOR LOGIN [{account}];
+ALTER ROLE db_datareader ADD MEMBER [{account}];

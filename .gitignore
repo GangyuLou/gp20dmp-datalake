@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 *.zip
 output/
+data/
+.pytest_cache/
+.DS_Store
+.venv/

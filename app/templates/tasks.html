@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}任务列表 · DataWorks 批量入湖{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>任务列表</h1>
+    <p>所有入湖与工具箱任务；点击查看详情、交付物或下载。</p>
+  </div>
+  <a href="/" class="btn">新建任务</a>
+</div>
+<div class="card">
+  {% if task_cards %}
+  <table>
+    <thead>
+      <tr>
+        <th>任务</th>
+        <th>类型</th>
+        <th>状态</th>
+        <th>更新时间</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in task_cards %}
+      <tr>
+        <td>
+          <a href="/tasks/{{ t.id }}" style="font-weight:600">{{ t.name }}</a>
+          <div class="muted small mono">{{ t.id }}</div>
+        </td>
+        <td>{{ t.task_type_label }}</td>
+        <td><span class="badge st-{{ t.status }}">{{ t.status_text }}</span><div class="muted small">{{ t.status_sentence }}</div></td>
+        <td class="muted small">{{ t.created_at }}</td>
+        <td>
+          <div class="actions">
+            <a class="btn btn-ghost btn-sm" href="/tasks/{{ t.id }}">查看</a>
+            {% if t.downloadable %}
+            <a class="btn btn-ghost btn-sm" href="/tasks/{{ t.id }}/download">下载交付包</a>
+            {% endif %}
+            <button class="btn btn-danger btn-sm" data-action="delete-task" data-task="{{ t.id }}">删除</button>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">📄</div>
+    <div>还没有任务。<a href="/">去上传需求文档</a></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.__PAGE__ = "tasks";</script>
+{% endblock %}

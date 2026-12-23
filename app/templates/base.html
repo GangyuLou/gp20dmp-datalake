@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}DataWorks 批量入湖{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/">
+      <span class="brand-logo">DW</span>
+      <span class="brand-text">
+        <strong>DataWorks 批量入湖</strong>
+        <small>上传需求文档，自动生成入湖方案与交付包</small>
+      </span>
+    </a>
+    <nav class="topnav">
+      <a href="/">首页</a>
+      <a href="/tasks">任务列表</a>
+    </nav>
+  </div>
+</header>
+<main class="{% block main_class %}wide{% endblock %}">
+{% block content %}{% endblock %}
+</main>
+<div id="toast" class="toast"></div>
+<script src="/static/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

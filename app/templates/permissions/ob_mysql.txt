@@ -1,0 +1,5 @@
+-- 数据库: {db}  schema: {schema}  owner: {owner}
+CREATE USER IF NOT EXISTS '{account}'@'%' IDENTIFIED BY '<口令由台账/管理员填写且固定不变>';
+GRANT SELECT, SHOW VIEW ON `{db}`.* TO '{account}'@'%';
+FLUSH PRIVILEGES;
+-- 提示：OB-MySQL 需申请特权；可先尝试默认口令，失败联系数据库组
